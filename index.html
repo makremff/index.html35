@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎬 TON Ads</title>
+<style>
+body { margin:0; font-family: Arial, sans-serif; background:#f5f7fb; display:flex; justify-content:center; align-items:center; height:100vh; }
+.container { text-align:center; background:white; padding:30px; border-radius:12px; box-shadow:0 4px 10px rgba(0,0,0,0.1); }
+button { padding:12px 24px; border:none; border-radius:8px; background:#007bff; color:white; font-weight:bold; cursor:pointer; margin:5px; }
+#status { margin-top:15px; font-weight:bold; }
+#counter { margin-top:10px; color:#555; }
+</style>
+<script src='//libtl.com/sdk.js' data-zone='9731148' data-sdk='show_9731148'></script>
+</head>
+<body>
+<div class="container">
+  <h2>🎬 Watch Ads</h2>
+  <button id="manualBtn">▶ Watch Ad Manually</button>
+  <button id="autoBtn">🤖 Auto Watch Ad</button>
+  <div id="status"></div>
+  <div id="counter"></div>
+</div>
+
+<script>
+const status = document.getElementById("status");
+const counter = document.getElementById("counter");
+
+// تهيئة عداد اليوم
+let today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+let adData = JSON.parse(localStorage.getItem("adData") || "{}");
+if(adData.date !== today) adData = { date: today, count: 0 };
+
+// تحديث العدّاد في الصفحة
+function updateCounter() {
+    counter.innerText = `📊 Ads watched today: ${adData.count}`;
+}
+
+// زيادة العداد بعد مشاهدة إعلان ناجح
+function incrementCounter() {
+    adData.count++;
+    adData.date = today;
+    localStorage.setItem("adData", JSON.stringify(adData));
+    updateCounter();
+}
+
+// دالة عرض الإعلانات
+function showAds() {
+    status.innerText = "⏳ Showing Rewarded Ad...";
+
+    show_9731148().then(() => {
+        status.innerText = "✅ Rewarded Ad finished";
+        incrementCounter();
+
+        // In-App Interstitial بعده
+        show_9731148({
+            type: 'inApp',
+            inAppSettings: {
+                frequency: 2,
+                capping: 0.1,
+                interval: 30,
+                timeout: 5,
+                everyPage: false
+            }
+        }).then(() => {
+            status.innerText = "✅ In-App Interstitial shown!";
+            incrementCounter();
+        }).catch(()=>{
+            status.innerText = "❌ In-App Ad failed!";
+        });
+
+    }).catch(()=>{ 
+        status.innerText = "❌ Rewarded Ad failed or cancelled!";
+    });
+}
+
+// تهيئة العدّاد عند تحميل الصفحة
+updateCounter();
+
+// زر المشاهدة اليدوية
+document.getElementById("manualBtn").addEventListener("click", showAds);
+
+// زر المشاهدة التلقائية
+document.getElementById("autoBtn").addEventListener("click", () => {
+    status.innerText = "🤖 Auto Watching Ads...";
+    showAds();
+});
+</script>
+</body>
+</html>
